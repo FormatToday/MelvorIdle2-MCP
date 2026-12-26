@@ -8,7 +8,7 @@
 
 ### 核心更新内容
 - **同步 `v0.11.9-alpha` 游戏更新（Godot 4.8.0 / `SaveVersion 34`）**：
-  - 离线知识库全量同步至 `v0.11.9-alpha.6`（Godot 4.8.0 PCK）：在售商店增至 **462** 件（新增偷窃 `Bank Box` 兑换 `+50 Bank Slots` 的 `MelvorBase:BankSpaceThieving4`，另剔除 38 件已下架旧商品）；跨系统物品联动增至 **545** 条；同步 `MQ6`（Dungeon Breakout）新增 `Hunting Lv.23` 推荐要求、灵巧 `Evade2AdvancedPath`/`Climb5AdvancedPath` 技巧由 Balancing 调整为 Jumping、`Lobster Sandwich` 售价由 160 GP 调整为 225 GP 等数据及多处英文撇号文本修正。
+  - 离线知识库全量同步至 `v0.11.9-alpha.6`（Godot 4.8.0 PCK）：在售商店增至 **462** 件（新增扒窃 `Bank Box` 兑换 `+50 Bank Slots` 的 `MelvorBase:BankSpaceThieving4`，另剔除 38 件已下架旧商品）；跨系统物品联动增至 **545** 条；同步 `MQ6`（Dungeon Breakout）新增 `Hunting Lv.23` 推荐要求、灵巧 `Evade2AdvancedPath`/`Climb5AdvancedPath` 技巧由 Balancing 调整为 Jumping、`Lobster Sandwich` 售价由 160 GP 调整为 225 GP 等数据及多处英文撇号文本修正。
   - **离线存档解析升级（`save_parser.py` / `server.py`）**：新增 `SaveVersion 34`（`Alpha0_11_9`）`ActivePet.ObtainedInfo` 宠物解锁统计解析（`xp`、`training_time_ms`、`character_age_ms`），并在 `get_equipment_and_setup` 中透出 `pets_obtained_info`；顺带修复 `_decode_bonfire` 原先将 `FillableTimer`（`int32 max_ticks` + `int32 ticks_left` + `bool paused`）误按 `double` 解码导致剩余时间异常的问题。
 - **桥接升级至 `v2.6.0`（Godot 4.8 主线程安全 + 调度器防误停）**：
   - **Godot 4.8 主线程安全修复（`StartupHook.cs`）**：修复 `GetGame()` 在后台线程直接调用 `FindGame()` 并反射遍历 `Godot.Node` 引擎属性触发 `Multiplayer can only be manipulated from the main thread` 报错的问题；改为经由 `RunOnMain` 在主线程执行查找，并跳过 `Godot.*` 命名空间声明的引擎属性/字段。
@@ -29,15 +29,15 @@
 - **商店购买（`shop_buy` / `/shop`）全面可靠化**：
   - 修复 `StateQueries` 误读不存在的 `CostTracker.CanAfford` 导致 `can_afford` 恒为 `false` 的问题，改为精准读取 `BaseCostTracker.MaxAffordable >= 1` 并输出真实 `missing_requirements` / `missing_costs`。
   - `generate.py` 新增 `knowledge/data/shop_index.json`，过滤 38 件已下架/废弃旧版 `ShopPurchase`（保留 461 件在售商品）；`OpShopBuy` 拦截废弃 ID、支持 `skip_if_purchased` 幂等跳过、`buy_prereqs` 前置链自动补买与 `max` 购买；`get_live_shop` 支持离线存档回退。
-- **占星解锁与配方切换稳定性修复**：
+- **星象学解锁与配方切换稳定性修复**：
   - 修复 `OpStartAction` 配方切换失败时仍返回 `ok=true` 导致遗留动作持续消耗材料并触发伪 `manual_override` 暂停的问题；`PlanScheduler.AdvanceStep` 在有限步结束时自动停止残留动作。
-  - 修复 `OpAstrologyUnlockNode` 自动识别主/次节点与 `skip_if_unlocked` 幂等；`/astrology` 与离线占星新增 `blocked_minor_nodes` / `blocked_major_nodes` 区分「空槽」与「满足技能等级要求」。
+  - 修复 `OpAstrologyUnlockNode` 自动识别主/次节点与 `skip_if_unlocked` 幂等；`/astrology` 与离线星象学新增 `blocked_minor_nodes` / `blocked_major_nodes` 区分「空槽」与「满足技能等级要求」。
   - 修复 `OpQuestStart` / `OpQuestClaim` 幂等性并在 `ExecuteOp` / `DispatchStep` 增加异常隔离，防止单步游戏逻辑异常（如重复启动进行中任务）误触发 `CompatibilityGuard` 熔断器。
 - **新增失败累积监控与 Agent 自动排查/修订机制（MCP 工具增至 31 个）**：
   - 新增 `melvor2_mcp/triage.py` 后台守护与 `PlanScheduler.FailurePolicy`（连续/累计失败阈值、冷却、最大自动修订次数、跨进程锁与 `melvor2_failure_report.json`），支持自动拉起 Agent 排查并修订计划。
   - 新增 3 个 MCP 工具：`get_failure_recovery_status`、`configure_failure_recovery`、`trigger_agent_triage`。
 - **静态校验与面向智能体文档重构**：
-  - `plan_validator.py` 接入实时/离线玩家上下文，拦截废弃商店 ID、顺序错乱前置链、未达标占星节点、`DisplayRequirements` 与 `until_mode="any"` 截断风险。
+  - `plan_validator.py` 接入实时/离线玩家上下文，拦截废弃商店 ID、顺序错乱前置链、未达标星象学节点、`DisplayRequirements` 与 `until_mode="any"` 截断风险。
   - 重构精简 `knowledge/planning.md`（压缩 34%，首屏置顶 `until` 停止条件速查表与正反示例），并在 `AGENTS.md`、`mechanics.md`、`quests.md`、`astrology.md` 及 `set_action_plan` docstring 明确多步工匠（`Steps > 1`）/ 多血量伐木禁止用 `action_count`、`quest_step_done.step` 必须为字符串等编排铁律。
 
 ---
@@ -51,8 +51,8 @@
 ### 核心更新内容
 - **同步 `0.11.8alpha` 游戏更新与 `SaveVersion 33`**：
   - 离线知识库全量同步至 `v0.11.8-alpha`：支持生火燃烧 `BlessedCore` / `BlessedIronCore`（需 Firemaking + Smithing Lv.72/82，产出 Molten Glass + Prayer Points）、`generate.py` 新增工匠/生火 `CurrencyReward` 展示、新增 `skills/hunting.md` 29 种狩猎陷阱完整对照表、同步更新的专精任务（`AttackTask162`、`ThievingTask171`、Beastcrafting/Cooking 任务调整）、早期战斗掉落率与升级消耗调整。
-  - 核验 `AstrologyActionComponent` `SaveVersion 33` 新增 `_showConstellationMiniMap` 位于序列化流尾部，保持离线占星存档解码完全兼容。
-- **增强 Ranching 牧场围栏与牧地支持**：
+  - 核验 `AstrologyActionComponent` `SaveVersion 33` 新增 `_showConstellationMiniMap` 位于序列化流尾部，保持离线星象学存档解码完全兼容。
+- **增强 Ranching 畜牧围栏与牧地支持**：
   - 新增 `ranching_buy_land`、`ranching_buy_enclosure`（同系列高阶围栏自动调用 `UpgradeTo` 无损升级；支持 `auto_buy_land` / `replace` 防误删保护）、`ranching_upgrade_enclosure`（省略 `enclosure` 自动升至 `NextEnclosure`）、`ranching_remove_enclosure`、`ranching_buy_enclosure_upgrade`（购买 `AshenEnclosureSupport` 等围栏升级）、`ranching_sell_animal`、`ranching_toggle_autobuy`，并增强 `ranching_buy_animal`（支持 `quantity` 与详尽报错）。
   - 修复 `StateQueries.BuildPassive` 原先误读 `FirstEnclosure` 而非 `CurrentEnclosure` 的问题，补全 `can_purchase`、动物状态、围栏升级与维护度输出。
 - **增强 Hunting 狩猎陷阱与诱饵支持**：
@@ -74,11 +74,11 @@
   - **离线静态校验**：`plan_validator.py` 新增灵巧（Agility）赛道 Max Hit 死亡风险校验，结合玩家当前最大生命值与自带 Auto-Eat 阈值拦截致命赛道配置。
   - **游戏内实时护卫（`PlanScheduler v2.3.0`）**：启动赛道前自动执行实时 Max Hit 安全拦截与预补血；订阅 `Combat.Player.GlobalHealth.SelfCurrentChanged` 在每次扣血当帧即时调用 `ManualEat()` 维持血线高于 Max Hit，缺粮或补血失败时立刻安全停步并暂停计划。
 - **修复专精任务解析（Issue #1）**：
-  - `knowledge/generate.py`、`plan_validator.py` 与 `server.py` 完整解析全部 **35 类**专精任务目标、**7 类 `Conditions`**（战斗等级区间、敌我流派/架势、屠魔任务、激活祷告消耗、护甲/护盾）及 `ConditionGoal`/`TriggerGoal`，消除 `target` 为空与描述断层，实时/离线 `get_mastery_tasks` 均输出结构化条件字段。
-- **补齐占星与全量知识库模块 + SaveVersion 32 离线存档修复**：
+  - `knowledge/generate.py`、`plan_validator.py` 与 `server.py` 完整解析全部 **35 类**专精任务目标、**7 类 `Conditions`**（战斗等级区间、敌我流派/架势、屠杀者任务、激活祝祭消耗、护甲/护盾）及 `ConditionGoal`/`TriggerGoal`，消除 `target` 为空与描述断层，实时/离线 `get_mastery_tasks` 均输出结构化条件字段。
+- **补齐星象学与全量知识库模块 + SaveVersion 32 离线存档修复**：
   - 新增 `get_astrology` MCP 工具（总计 28 个工具）与桥接 `GET /astrology` 接口；新增 `knowledge/data/astrology_index.json`（12 星座 240 节点 ID 与知识阈值）与 `knowledge/data/agility_index.json`（370 障碍 Max Hit 与捷径）。
-  - 离线存档解析器（`save_parser.py`）新增 `Astrology`、`Statistics`、`Combat.Player` 解码，并修复 `SaveVersion 32` 银行标签图标导致的离线仓库解析失败问题。
-  - 全面补全知识库文档：`skills/astrology.md`、`skills/agility.md`、战斗附魔/被动/三角与元素克制、农耕地块、牧场土地/围栏/升级、狩猎区域与稀有物种、偷窃掉落表与干扰装置、铁砧/星界供奉模式，以及按技能分组的 175 个 `ToolbeltSlot` ID；顺带修复 `GameOperations.AutoDetectToolbeltSlot`（`FitsInSlot`/`FitsType`）。
+  - 离线存档解析器（`save_parser.py`）新增 `Astrology`、`Statistics`、`Combat.Player` 解码，并修复 `SaveVersion 32` 仓库标签图标导致的离线仓库解析失败问题。
+  - 全面补全知识库文档：`skills/astrology.md`、`skills/agility.md`、战斗附魔/被动/三角与元素克制、农务地块、畜牧土地/围栏/升级、狩猎区域与稀有物种、扒窃掉落表与干扰装置、铁砧/星界供奉模式，以及按技能分组的 175 个 `ToolbeltSlot` ID；顺带修复 `GameOperations.AutoDetectToolbeltSlot`（`FitsInSlot`/`FitsType`）。
 
 ---
 
@@ -90,10 +90,10 @@
 
 ### 核心更新内容
 - **同步 `0.11.7alpha` 游戏版本数据**：
-  - 离线知识库全量同步至 `0.11.7alpha`（涵盖深渊锭/深渊钥匙 XP 调整、27 种农耕自动化消耗下调、烹饪 Rank3 +30 熟练度实装、8 种基础狩猎陷阱保底加成、敏捷奖章商店 11 子类细分与献祭砧规则更新等）。
+  - 离线知识库全量同步至 `0.11.7alpha`（涵盖深渊锭/深渊钥匙 XP 调整、27 种农务自动化消耗下调、烹饪 Rank3 +30 熟练度实装、8 种基础狩猎陷阱保底加成、灵巧奖章商店 11 子类细分与献祭砧规则更新等）。
 - **新增技能专精公会（Mastery Guild）全链路支持**：
   - **知识库**：新增 `knowledge/mastery.md` 与 `knowledge/data/mastery_index.json`（覆盖全 25 技能共 **3,251 个专精任务**与 **150 项段位加成**，以及 42 套装备套装与图鉴/劫案信息）。
-  - **离线解析与 MCP 工具**：`save_parser.py` 新增专精公会进度、宠物（Pets）、篝火（Bonfire）与敏捷技巧（Techniques）离线解析；MCP 扩展至 **27 个工具**，新增 `get_mastery_tasks` 查询各技能专精任务进度与推荐任务。
+  - **离线解析与 MCP 工具**：`save_parser.py` 新增专精公会进度、宠物（Pets）、篝火（Bonfire）与灵巧技巧（Techniques）离线解析；MCP 扩展至 **27 个工具**，新增 `get_mastery_tasks` 查询各技能专精任务进度与推荐任务。
   - **游戏内桥接（`v2.2.0`）**：新增 `GET /mastery` 接口、`/state` 专精摘要字段，并将 `MasteryGuild` 纳入 `CompatibilityGuard` 7 大子系统反射自检。
 - **六大维度规划框架升级**：
   - `knowledge/planning.md` 升级为六大维度规划规范（主/支线任务、技能专精公会、工具带/装备套装、永久加成、被动技能、战斗生态）。
@@ -110,7 +110,7 @@
 
 ### 首个公开测试版本核心内容
 - **全离线知识库提取引擎（`knowledge/extract_offline.py` + `generate.py`）**：直接从 `Melvor2.exe` 内嵌 Godot 4 PCK 提取 `MelvorBase.json` 与中英文语言包，自动生成 1,811 物品、37 任务、499 商店、192 敌人掉落、25 技能配方与 519 条跨系统流转文档。
-- **离线二进制存档全量解析（`save_parser.py` + `SaveDecompress.exe`）**：支持离线解析技能/XP、银行仓库、货币、主/支线任务进度、商店购买、装备、工具带、食物、战斗配置与屠魔任务。
+- **离线二进制存档全量解析（`save_parser.py` + `SaveDecompress.exe`）**：支持离线解析技能/XP、仓库、货币、主/支线任务进度、商店购买、装备、工具带、食物、战斗配置与屠杀者任务。
 - **游戏内自主计划队列调度器（`PlanScheduler`）**：支持 8 种条件切换、离线提交与断点续跑、手动操作礼让与低食物自动停战守卫。
 - **全覆盖实时操控桥接（`Melvor2BridgeHook.dll` + `hostfxr_wrapper.dll`）**：纯反射零编译依赖，覆盖 30+ 项操作与 `CompatibilityGuard` 异常熔断保护。
 - **双模式可视化面板与一键便携部署脚本**：提供 `Setup.ps1`、`InstallBridge.ps1`、`UninstallBridge.ps1` 与 `StartDashboard.ps1`。

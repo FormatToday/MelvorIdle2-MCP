@@ -97,6 +97,57 @@ def load_shop_index() -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
+def load_zh_map() -> dict[str, str]:
+    """English msgid -> Simplified Chinese msgstr, parsed from zh_CN.po."""
+    p = DATA_DIR / "zh_CN.po"
+    if not p.is_file():
+        return {}
+    mapping: dict[str, str] = {}
+    msgid_parts: list[str] | None = None
+    msgstr_parts: list[str] | None = None
+    mode: str | None = None
+
+    def _flush() -> None:
+        nonlocal msgid_parts, msgstr_parts
+        if msgid_parts is not None and msgstr_parts is not None:
+            k = "".join(msgid_parts)
+            v = "".join(msgstr_parts)
+            if k and v:
+                mapping[k] = v
+        msgid_parts = None
+        msgstr_parts = None
+
+    for raw in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            if not line:
+                _flush()
+                mode = None
+            continue
+        if line.startswith("msgid "):
+            _flush()
+            mode = "id"
+            msgid_parts = [json.loads(line[6:])]
+            msgstr_parts = None
+        elif line.startswith("msgid_plural "):
+            mode = "ignore"
+        elif line.startswith("msgstr "):
+            mode = "str"
+            msgstr_parts = [json.loads(line[7:])]
+        elif line.startswith("msgstr[0] "):
+            mode = "str"
+            msgstr_parts = [json.loads(line[10:])]
+        elif line.startswith('"') and mode in ("id", "str"):
+            s = json.loads(line)
+            if mode == "id" and msgid_parts is not None:
+                msgid_parts.append(s)
+            elif mode == "str" and msgstr_parts is not None:
+                msgstr_parts.append(s)
+    _flush()
+    return mapping
+
+
 def compute_auto_eat_info(save_obj: Any) -> dict:
     """Estimate player Max HP and built-in Auto-Eat threshold from save data."""
     hp_lvl = 10
@@ -174,7 +225,7 @@ def compute_offline_astrology(save_obj: Any, constellation_filter: str | None = 
     total_free_major = 0
 
     for cid, meta in idx.get("constellations", {}).items():
-        if needle and needle not in cid.lower() and needle not in meta["name"].lower():
+        if needle and needle not in cid.lower() and needle not in meta["name"].lower() and needle not in (meta.get("name_zh") or "").lower():
             continue
         st = saved_astro.get(cid) or {}
         knowledge = float(st.get("knowledge") or 0.0)
@@ -574,12 +625,14 @@ def search_knowledge_data(query: str, kind: str | None = None, limit: int = 25) 
 
         if kind in (None, "enemy", "combat"):
             hits = []
+            zh_map = load_zh_map()
             for en in objs.get("Enemy", []):
                 eid = _norm_id(en["Id"])
                 nm = en.get("DisplayName") or ""
-                if q in eid.lower() or q in str(nm).lower():
+                name_zh = zh_map.get(str(nm), "")
+                if q in eid.lower() or q in str(nm).lower() or (name_zh and q in name_zh.lower()):
                     lvls = {x["Key"].split(":")[-1]: x["Value"] for x in (en.get("Levels") or [])}
-                    hits.append({"id": eid, "name": nm, "levels": lvls})
+                    hits.append({"id": eid, "name": nm, "name_zh": name_zh, "levels": lvls})
                     if len(hits) >= limit:
                         break
             if hits:
@@ -590,7 +643,8 @@ def search_knowledge_data(query: str, kind: str | None = None, limit: int = 25) 
         hits = []
         for nid, node in astro.get("nodes", {}).items():
             hay = " ".join([
-                nid, node.get("name") or "", node.get("constellation_name") or "",
+                nid, node.get("name") or "", node.get("name_zh") or "",
+                node.get("constellation_name") or "", node.get("constellation_name_zh") or "",
                 node.get("bonuses") or "", node.get("description") or "", node.get("node_type") or "",
             ]).lower()
             if q in hay:
@@ -604,15 +658,16 @@ def search_knowledge_data(query: str, kind: str | None = None, limit: int = 25) 
         agil = load_agility_index()
         hits = []
         for cid, c in agil.get("courses", {}).items():
-            hay = " ".join([cid, c.get("name") or "", c.get("location") or ""]).lower()
+            hay = " ".join([cid, c.get("name") or "", c.get("name_zh") or "", c.get("location") or ""]).lower()
             if q in hay:
                 hits.append({
                     "id": cid,
                     "name": c.get("name"),
+                    "name_zh": c.get("name_zh"),
                     "level": c.get("level"),
                     "max_damage": c.get("max_damage"),
                     "paths": [
-                        {"id": pp["id"], "name": pp["name"], "max_damage": pp["max_damage"], "traps": pp["trap_count"]}
+                        {"id": pp["id"], "name": pp["name"], "name_zh": pp.get("name_zh"), "max_damage": pp["max_damage"], "traps": pp["trap_count"]}
                         for pp in (c.get("paths") or [])
                     ],
                 })

@@ -1,6 +1,6 @@
 # Melvor Idle 2 知识库（全离线自动提取）
 
-> 数据来源：`Melvor2.exe` 内嵌 PCK 中的 `Data/Packages/MelvorBase.json` + `Locale/zh_CN.po`（Godot 4.8.0，提取时间 `2026-12-18T14:18:06.758243+00:00`）。
+> 数据来源：`Melvor2.exe` 内嵌 PCK 中的 `Data/Packages/MelvorBase.json` + `Locale/zh_CN.po`（Godot 4.8.0，提取时间 `2026-12-20T08:10:02.405299+00:00`）。
 > **无需启动游戏**：游戏 EA 版本更新后，只需运行：
 > ```bash
 > cd Tools/melvor2-mcp/knowledge && python extract_offline.py && python generate.py
@@ -12,7 +12,7 @@
 - **任务（Quests）**：37 个（Act 1/2 主线 + 支线 + 步骤/材料/奖励，见 `quests.md`）
 - **技能专精公会（Mastery Guild）**：25 技能 / 3,405 个专精任务 / 175 段位 / 150 永久加成（见 `mastery.md` 与 `data/mastery_index.json`）
 - **商店（Shop）**：462 件在售商品（含**真实价格**、限购、解锁条件与加成，见 `skills/shop.md` 与 `data/shop_index.json`）
-- **战斗（Combat）**：64 区域 / 14 地下城 / 192 敌人与掉落表 / 48 法术 / 41 祷告 / 10 屠魔大师（见 `skills/combat.md`）
+- **战斗（Combat）**：64 区域 / 14 地下城 / 192 敌人与掉落表 / 48 法术 / 41 祝祭 / 10 屠杀者大师（见 `skills/combat.md`）
 - **装备套装 / 升级 / 宠物**：42 套装 / 124 升级 / 36 宠物（见 `skills/upgrades.md`）
 - **跨系统物品联动**：545 条（见 `interlinks.md`）
 
